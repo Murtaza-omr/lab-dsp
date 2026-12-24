@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAB 07 — مختبر معالجة الإشارات الرقمية | Digital Signal Processing Lab — المطور مرتضى</title>
+<meta name="description" content="Interactive university DSP lab: waveform generation, sampling and Nyquist aliasing, radix-2 FFT spectrum, FIR windowed-sinc and IIR biquad filters, convolution, noise/SNR, audio spectrogram and CSV import/export. Developer Mortada.">
+<style>
+:root{--bg:#070b16;--bg2:#0b1224;--card:rgba(16,26,48,.82);--line:rgba(94,234,212,.22);--txt:#eef6ff;--mut:#9db4d0;--em:#2ee6a8;--ice:#7dd3fc;--vio:#a78bfa;--red:#ff3b4e;--amber:#fbbf24}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1100px 600px at 85% -10%,#123a5e 0,transparent 60%),radial-gradient(900px 500px at 0 20%,#2a1b5e 0,transparent 55%),linear-gradient(160deg,var(--bg),var(--bg2));color:var(--txt);overflow-x:hidden}
+#mzCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.85}
+#mzGlow{position:fixed;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(46,230,168,.14),transparent 65%);z-index:0;pointer-events:none;transform:translate(-50%,-50%)}
+#mzScroll{position:fixed;top:0;inset-inline-start:0;height:3px;background:linear-gradient(90deg,var(--em),var(--ice),var(--vio));z-index:60;width:0}
+.wrap{position:relative;z-index:1;max-width:1240px;margin:auto;padding:18px 16px 90px}
+header.hero{position:relative;border:1px solid var(--line);border-radius:26px;padding:34px 26px;background:linear-gradient(140deg,rgba(13,32,58,.9),rgba(24,16,58,.85));overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+header.hero::before{content:"";position:absolute;inset:0;border-radius:26px;padding:2px;background:conic-gradient(from var(--a,0deg),var(--em),transparent 25%,var(--vio),transparent 55%,var(--ice),transparent 85%,var(--em));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 7s linear infinite;pointer-events:none}
+@property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes spin{to{--a:360deg}}
+.badge{display:inline-block;padding:5px 14px;border:1px solid var(--line);border-radius:999px;color:var(--em);font-size:13px;letter-spacing:.12em;background:rgba(46,230,168,.08)}
+h1{margin:14px 0 6px;font-size:clamp(30px,5.4vw,56px);line-height:1.15;background:linear-gradient(90deg,#fff,var(--em),var(--ice),var(--vio),#fff);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 6s ease-in-out infinite}
+@keyframes flow{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+.sub{color:var(--mut);max-width:820px;line-height:1.9;margin:6px 0}
+.heroRow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.btn{min-height:44px;position:relative;overflow:hidden;border:1px solid var(--line);background:linear-gradient(120deg,rgba(46,230,168,.18),rgba(125,211,252,.14));color:var(--txt);padding:10px 18px;border-radius:14px;cursor:pointer;font-size:15px;font-family:inherit;transition:transform .18s,box-shadow .18s;text-decoration:none;display:inline-block}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(46,230,168,.25)}
+.btn::after{content:"";position:absolute;top:0;bottom:0;width:45%;inset-inline-start:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);animation:shine 3.4s ease-in-out infinite}
+@keyframes shine{0%,55%{inset-inline-start:-60%}85%,100%{inset-inline-start:120%}}
+.btn.alt{background:rgba(255,255,255,.05)}
+.waveIcon{width:110px;height:74px;flex:none}
+.waveIcon path{stroke-dasharray:9 7;animation:dash 1.6s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-64}}
+section{margin-top:26px}
+h2{font-size:clamp(21px,3vw,30px);margin:0 0 6px}
+h2::before{content:"";display:block;height:3px;width:110px;border-radius:3px;margin-bottom:12px;background:linear-gradient(90deg,var(--em),var(--ice),var(--vio));animation:flow 5s ease-in-out infinite;background-size:200% 100%}
+.hint{color:var(--mut);line-height:1.85;margin:4px 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:12px}
+.kpi,.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;backdrop-filter:blur(8px);box-shadow:0 14px 34px rgba(0,0,0,.35);animation:pulseGlow 4.5s ease-in-out infinite}
+@keyframes pulseGlow{0%,100%{box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 0 rgba(46,230,168,0)}50%{box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 22px rgba(46,230,168,.16)}}
+.kpi .lab{color:var(--mut);font-size:13px}
+.kpi .num{font-size:clamp(19px,2.6vw,28px);font-weight:800;margin-top:5px;direction:ltr;text-align:start}
+.kpi .unit{color:var(--ice);font-size:13px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.grid2{display:grid;grid-template-columns:1.25fr .85fr;gap:16px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+canvas.plot{width:100%;height:auto;display:block;background:rgba(4,10,22,.65);border:1px solid rgba(125,211,252,.18);border-radius:16px;touch-action:pan-y}
+label{display:block;color:var(--mut);font-size:14px;margin:12px 0 4px}
+label b{color:var(--txt)}
+input[type=range]{width:100%;accent-color:var(--em);height:44px}
+input[type=number],input[type=text],select,textarea{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(94,234,212,.55);min-height:44px;color:var(--txt);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:16px}
+select option{background:#0b1224}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1;min-width:0}
+.row .btn{flex:none}
+table{width:100%;border-collapse:collapse;font-size:14px;display:block;overflow-x:auto}
+th,td{border-bottom:1px solid rgba(125,211,252,.15);padding:8px 6px;text-align:start}
+th{color:var(--ice)}
+.mono{font-family:ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:embed}
+.eq{background:rgba(4,10,22,.6);border:1px solid rgba(167,139,250,.3);border-radius:14px;padding:12px 16px;line-height:2;overflow-x:auto}
+.status{padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(46,230,168,.08);line-height:1.8;margin-top:12px}
+.status.warn{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.45)}
+.status.bad{background:rgba(255,59,78,.1);border-color:rgba(255,59,78,.5)}
+.log{max-height:190px;overflow:auto;font-size:13.5px;line-height:1.9;color:var(--mut)}
+.log div{border-bottom:1px dashed rgba(125,211,252,.14);padding:4px 0}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mut);font-size:13.5px;margin-top:8px}
+.sw{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-inline-end:6px}
+footer{margin-top:34px;border-top:1px solid var(--line);padding-top:18px;color:var(--mut);line-height:2;text-align:center}
+footer a{color:var(--ice)}
+a{color:var(--ice)}
+#sabBtn{position:fixed;bottom:20px;inset-inline-end:20px;z-index:80;width:68px;height:68px;border-radius:50%;border:none;cursor:pointer;background:radial-gradient(circle at 32% 28%,#ff8a94,#ff3b4e 45%,#b30f22 100%);box-shadow:0 14px 34px rgba(255,59,78,.45),inset -8px -10px 22px rgba(0,0,0,.35);animation:bob 3s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#sabBtn .eye{position:absolute;top:24px;width:13px;height:17px;background:#fff;border-radius:50%;overflow:hidden}
+#sabBtn .eye::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#141414;left:3px;top:5px;transform:translate(var(--px,0),var(--py,0))}
+#sabBtn .eye.l{inset-inline-start:17px}#sabBtn .eye.r{inset-inline-end:17px}
+#sabPanel{position:fixed;bottom:100px;inset-inline-end:20px;z-index:81;width:min(390px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 130px));display:none;flex-direction:column;background:rgba(10,18,36,.97);border:1px solid rgba(255,59,78,.45);border-radius:22px;overflow:hidden;box-shadow:0 26px 60px rgba(0,0,0,.55)}
+#sabPanel.open{display:flex;animation:pop .28s ease}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+#sabHead{padding:14px 18px;background:linear-gradient(120deg,rgba(255,59,78,.25),rgba(167,139,250,.18));font-weight:800;display:flex;justify-content:space-between;align-items:center}
+#sabMsgs{padding:14px;overflow:auto;flex:1;line-height:1.85;font-size:14.5px}
+.msg{margin:8px 0;padding:10px 13px;border-radius:15px;max-width:92%;white-space:pre-wrap;word-break:break-word}
+.msg.me{background:rgba(125,211,252,.16);margin-inline-start:auto}
+.msg.bot{background:rgba(255,255,255,.07)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;padding:0 14px 10px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);border-radius:999px;padding:10px 14px;cursor:pointer;font-family:inherit;font-size:13px;min-height:44px}
+#sabForm{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+#sabForm input{flex:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+</style>
+</head>
+<body>
+<canvas id="mzCanvas" aria-hidden="true"></canvas><div id="mzGlow" aria-hidden="true"></div><div id="mzScroll" aria-hidden="true"></div>
+<main class="wrap">
+<header class="hero">
+ <div class="heroRow">
+  <div>
+   <span class="badge">MURTAZA ENGINEERING &amp; TECHNOLOGY LABS · LAB 07</span>
+   <h1 data-i18n="title">مختبر معالجة الإشارات الرقمية</h1>
+   <p class="sub" data-i18n="subtitle">موجات Sine/Square/Triangle/Sawtooth بسلسلة فورييه حقيقية، عيّنات وNyquist وطيّ تردد (Aliasing)، تحويل FFT جذري-2 وطيف، فلاتر FIR بنافذة sinc وIIR ثنائية القطب (Biquad)، التفاف، ضوضاء وSNR، تحليل صوت ومخطط طيفي Spectrogram — كلها محسوبة فعلياً في متصفحك.</p>
+   <p class="sub"><b data-i18n="dev">المطور مرتضى / Developer Mortada</b> · <span data-i18n="note">الإشارات المولّدة اصطناعية موسومة؛ ملفاتك الصوتية وCSV تُحلَّل محلياً ولا تُرفع لأي خادم</span></p>
+  </div>
+  <svg class="waveIcon" viewBox="0 0 110 74" aria-hidden="true"><path d="M2 37 Q 15 2, 28 37 T 54 37 T 80 37 T 106 37" fill="none" stroke="#2ee6a8" stroke-width="3.5" stroke-linecap="round"/><path d="M2 37 L14 12 L26 62 L38 12 L50 62 L62 12 L74 62 L86 12 L98 62 L108 37" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round" opacity=".8"/></svg>
+ </div>
+ <div class="row" style="margin-top:14px">
+  <button class="btn" id="langBtn" type="button">English</button>
+  <a class="btn alt" href="https://murtaza-omr.github.io/murtaza-engineering-labs/" target="_blank" rel="noopener" data-i18n="labsLink">المنصة الموحدة للمختبرات</a>
+  <a class="btn alt" href="https://murtaza-omr.github.io/" target="_blank" rel="noopener" data-i18n="platformLink">منصة المطور مرتضى</a>
+ </div>
+</header>
+
+<section aria-labelledby="dashH">
+ <h2 id="dashH" data-i18n="dash">لوحة التحكم الحية</h2>
+ <p class="hint" data-i18n="dashHint">كل مؤشر محسوب لحظياً من الإشارة والفلتر الحاليين (FFT حقيقي، RMS، SNR مقابل المرجع النظيف، THD) — لا أرقام زينة.</p>
+ <div class="kpis" id="kpis"></div>
+ <div class="status" id="mainStatus" role="status"></div>
+</section>
+
+<section>
+ <h2 data-i18n="genSec">مولّد الإشارة والعيّنات (Sampling / Nyquist)</h2>
+ <p class="hint" data-i18n="genHint">اختر شكل الموجة والتردد والسعة والتوافقيات، ثم حرّك تردد العيّنات fs تحت ضعف تردد الإشارة لترى الطيّ (Aliasing) وتردده الظاهري محسوباً: f<sub>alias</sub>=|f−round(f/fs)·fs|.</p>
+ <div class="grid2">
+  <div class="card">
+   <canvas class="plot" id="timePlot" width="760" height="340" role="img" aria-label="Time domain plot"></canvas>
+   <div class="legend"><span><span class="sw" style="background:#7dd3fc"></span><span data-i18n="lgIn">الدخل x[n]</span></span><span><span class="sw" style="background:#2ee6a8"></span><span data-i18n="lgOut">الخرج المفلتر y[n]</span></span><span><span class="sw" style="background:#fbbf24"></span><span data-i18n="lgClean">المرجع النظيف</span></span></div>
+   <div class="row" style="margin-top:12px">
+    <button class="btn" id="playBtn" type="button" data-i18n="play">▶ تشغيل الصوت المفلتر</button>
+    <button class="btn alt" id="stopBtn" type="button" data-i18n="stop">إيقاف</button>
+   </div>
+  </div>
+  <div class="card">
+   <label><span data-i18n="waveType">شكل الموجة</span>
+    <select id="wave"><option value="sine">Sine</option><option value="square">Square</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option></select></label>
+   <label><span data-i18n="f0">التردد الأساسي f₀</span>: <b id="f0V">440 Hz</b><input type="range" id="f0" min="20" max="4000" step="5" value="440"></label>
+   <label><span data-i18n="amp">السعة A</span>: <b id="ampV">0.80</b><input type="range" id="amp" min="0.05" max="1" step="0.01" value="0.8"></label>
+   <label><span data-i18n="harm">أعلى رتبة توافقية (Fourier)</span>: <b id="harmV">9</b><input type="range" id="harm" min="1" max="31" step="1" value="9"></label>
+   <label><span data-i18n="fs">تردد العيّنات fs</span>: <b id="fsV">8000 Hz</b><input type="range" id="fs" min="500" max="48000" step="100" value="8000"></label>
+   <label><span data-i18n="npts">عدد العيّنات N (FFT)</span>
+    <select id="npts"><option>256</option><option>512</option><option selected>1024</option><option>2048</option><option>4096</option><option>8192</option></select></label>
+   <label><span data-i18n="noise">ضوضاء غاوسية σ (اصطناعية موسومة)</span>: <b id="noiseV">0.05</b><input type="range" id="noise" min="0" max="0.5" step="0.01" value="0.05"></label>
+   <label><span data-i18n="dc">إزاحة DC</span>: <b id="dcV">0.00</b><input type="range" id="dc" min="-0.5" max="0.5" step="0.01" value="0"></label>
+   <div class="row" style="margin-top:10px"><button class="btn alt" id="reseedBtn" type="button" data-i18n="reseed">ضوضاء جديدة</button>
+   <button class="btn alt" id="srcGenBtn" type="button" data-i18n="srcGen">المصدر: المولّد</button></div>
+  </div>
+ </div>
+</section>
+
+<section>
+ <h2 data-i18n="fftSec">الطيف FFT وكشف القمم</h2>
+ <p class="hint" data-i18n="fftHint">FFT جذري-2 تكراري حقيقي مع نافذة Hann اختيارية. القمم تُكشف كحدود قصوى محلية فوق عتبة −60 dB من الأعلى، وTHD محسوب من قدرة التوافقيات مقابل الأساسي.</p>
+ <div class="grid2">
+  <div class="card">
+   <canvas class="plot" id="specPlot" width="760" height="340" role="img" aria-label="Spectrum plot"></canvas>
+   <div class="legend"><span><span class="sw" style="background:#a78bfa"></span><span data-i18n="lgSpecIn">طيف الدخل</span></span><span><span class="sw" style="background:#2ee6a8"></span><span data-i18n="lgSpecOut">طيف الخرج</span></span></div>
+   <label><span data-i18n="win">نافذة التحليل</span>
+    <select id="win"><option value="hann" selected>Hann</option><option value="rect">Rectangular</option><option value="blackman">Blackman</option></select></label>
+  </div>
+  <div class="card">
+   <h3 data-i18n="peaksH">أقوى القمم الطيفية (الدخل)</h3>
+   <div id="peakTable"></div>
+  </div>
+ </div>
+</section>
+
+<section>
+ <h2 data-i18n="filtSec">الفلاتر الرقمية FIR / IIR</h2>
+ <p class="hint" data-i18n="filtHint">FIR: تصميم نافذة sinc (Hamming/Blackman/Rectangular) بطول فردي وطور خطي وتأخير مجموعة (M−1)/2 عيّنة. IIR: Biquad بمعادلات RBJ (Low/High/Band-pass/Notch) مع Q. الاستجابة الترددية محسوبة بـDTFT من المعاملات نفسها.</p>
+ <div class="grid2">
+  <div class="card">
+   <canvas class="plot" id="respPlot" width="760" height="340" role="img" aria-label="Filter response plot"></canvas>
+   <div class="status" id="filtStatus" role="status"></div>
+  </div>
+  <div class="card">
+   <label><span data-i18n="filtKind">نوع الفلتر</span>
+    <select id="filtKind"><option value="fir" selected>FIR (windowed-sinc)</option><option value="iir">IIR (biquad RBJ)</option><option value="none" data-i18n="noneOpt">بدون فلتر (تمرير)</option></select></label>
+   <label><span data-i18n="filtType">الاستجابة</span>
+    <select id="filtType"><option value="lowpass">Low-pass</option><option value="highpass">High-pass</option><option value="bandpass">Band-pass</option><option value="notch">Notch (IIR)</option></select></label>
+   <label><span data-i18n="fc">تردد القطع / المركز fc</span>: <b id="fcV">1000 Hz</b><input type="range" id="fc" min="50" max="10000" step="10" value="1000"></label>
+   <label><span data-i18n="fc2">القطع الثاني fc2 (Band-pass FIR)</span>: <b id="fc2V">2000 Hz</b><input type="range" id="fc2" min="100" max="12000" step="10" value="2000"></label>
+   <label><span data-i18n="taps">طول FIR (taps فردي)</span>: <b id="tapsV">65</b><input type="range" id="taps" min="5" max="255" step="2" value="65"></label>
+   <label><span data-i18n="q">عامل الجودة Q (IIR)</span>: <b id="qV">0.71</b><input type="range" id="q" min="0.3" max="12" step="0.01" value="0.71"></label>
+   <label><span data-i18n="firWin">نافذة FIR</span>
+    <select id="firWin"><option value="hamming" selected>Hamming</option><option value="blackman">Blackman</option><option value="rect">Rectangular</option></select></label>
+  </div>
+ </div>
+</section>
+
+<section>
+ <h2 data-i18n="convSec">الالتفاف المتقطع Convolution</h2>
+ <p class="hint" data-i18n="convHint">عدّل التسلسلين x وh (أرقام مفصولة بفواصل) فيُحسب y[n]=Σ x[k]·h[n−k] فعلياً ويُرسم كأعمدة.</p>
+ <div class="grid2">
+  <div class="card"><canvas class="plot" id="convPlot" width="760" height="300" role="img" aria-label="Convolution plot"></canvas>
+   <div class="legend"><span><span class="sw" style="background:#7dd3fc"></span>x[n]</span><span><span class="sw" style="background:#a78bfa"></span>h[n]</span><span><span class="sw" style="background:#2ee6a8"></span>y[n]=x*h</span></div></div>
+  <div class="card">
+   <label>x[n]<input type="text" id="convX" value="1, 2, 3, 2, 1"></label>
+   <label>h[n]<input type="text" id="convH" value="0.25, 0.5, 0.25"></label>
+   <div id="convOut" class="mono" style="margin-top:12px;line-height:2;word-break:break-all"></div>
+  </div>
+ </div>
+</section>
+
+<section>
+ <h2 data-i18n="audioSec">تحليل صوت حقيقي ومخطط طيفي Spectrogram</h2>
+ <p class="hint" data-i18n="audioHint">ارفع ملف صوت (WAV/MP3…) فيُفكّ ترميزه محلياً بـWeb Audio، ويُحسب STFT (Hann ‏1024، قفزة 512) والمخطط الطيفي والتردد المهيمن وRMS — الملف لا يغادر جهازك.</p>
+ <div class="grid2">
+  <div class="card"><canvas class="plot" id="spec2Plot" width="760" height="340" role="img" aria-label="Spectrogram"></canvas>
+   <div class="status" id="audioStatus" role="status"></div></div>
+  <div class="card">
+   <label><span data-i18n="audioFile">ملف صوت</span><input type="file" id="audioFile" accept="audio/*"></label>
+   <label><span data-i18n="csvFile">أو استيراد CSV (عمود أرقام = عيّنات)</span><input type="file" id="csvFile" accept=".csv,.txt,text/csv"></label>
+   <div class="status" id="csvStatus" role="status" style="display:none"></div>
+   <p class="hint" data-i18n="csvHint">CSV المستورد يصبح مصدر الإشارة (fs الحالي يُستخدم، يُختار عمود الإشارة تلقائياً، أول N عيّنة تُحلَّل ويُكرَّر دورياً إن كان أقصر مع إعلان ذلك) وتُعطَّل مؤشرات SNR/THD المرجعية بصدق لأن لا مرجع نظيف له.</p>
+  </div>
+ </div>
+</section>
+
+<section>
+ <h2 data-i18n="eqSec">المعادلات والمراجع وحدود النموذج</h2>
+ <div class="card">
+  <div class="eq mono">
+   x[n] = A·g(2πf₀n/fs) + σ·𝒩(0,1) + DC &nbsp;·&nbsp; f<sub>Nyq</sub> = fs/2 &nbsp;·&nbsp; f<sub>alias</sub> = |f − round(f/fs)·fs|<br>
+   X[k] = Σ<sub>n=0..N−1</sub> x[n]·w[n]·e<sup>−j2πkn/N</sup> &nbsp;(radix-2 FFT, O(N log N))<br>
+   FIR (LP; HP/BP by spectral subtraction): h[n] = 2f<sub>c</sub>/fs · sinc(2f<sub>c</sub>(n−(M−1)/2)/fs) · w[n], M=taps,&nbsp; sinc(u)=sin(πu)/(πu)<br>
+   IIR biquad: y[n] = b₀x[n]+b₁x[n−1]+b₂x[n−2] − a₁y[n−1] − a₂y[n−2] &nbsp;(RBJ Audio EQ Cookbook)<br>
+   y[n] = Σ<sub>k</sub> x[k]·h[n−k] &nbsp;·&nbsp; SNR = 10·log₁₀(P<sub>signal</sub>/P<sub>noise</sub>) dB &nbsp;·&nbsp; THD = √(ΣP<sub>harm</sub>/P<sub>fund</sub>) × 100%
+  </div>
+  <p class="hint" data-i18n="limits">حدود النموذج: الإشارات المولّدة والضوضاء اصطناعية موسومة وليست قياسات؛ منزلق التوافقيات هو أعلى رتبة (المربعة/المثلثة فردية فقط) وسعة A اسمية — قمة المربعة/المنشارية تتجاوزها بظاهرة Gibbs (~+18%) والمنشارية هابطة؛ FFT جذري-2 فقط (N قوة للعدد 2)؛ FIR طوره خطي لكنه يسبب تأخير (M−1)/2 عيّنة وحواف انتقالية وعابر بدء؛ IIR قسم biquad واحد (لا سلاسل SOS) وهو مستقر دائماً ضمن نطاق الواجهة (Q>0 وقطع تحت Nyquist) ويُفحص بشرط Jury المكافئ — عند Q عالٍ تقترب الأقطاب من دائرة الوحدة فيطول الرنين؛ SNR/الخطأ مقابل المرجع النظيف (بدون DC، مع تخطي العابر) فيشمل تشويه الفلتر للإشارة لا الضوضاء فقط؛ THD من طيف المرجع النظيف حتى أعلى توافقية ويُعطَّل عند طيّ التوافقيات أو f₀<4Δf؛ CSV المستورد يُحلَّل أول N عيّنة ويُكرَّر دورياً إن كان أقصر (مُعلن عند الاستيراد)؛ المخطط الطيفي مزيج كل القنوات ومعاين حتى 380 إطاراً؛ تشغيل الصوت باستيفاء خطي وتطبيع عند تجاوز المدى. المراجع: Oppenheim & Schafer, Discrete-Time Signal Processing؛ Smith, The Scientist and Engineer's Guide to DSP؛ RBJ Audio EQ Cookbook.</p>
+ </div>
+</section>
+
+<section>
+ <h2 data-i18n="expSec">التصدير وسجل الأحداث</h2>
+ <div class="grid">
+  <div class="card">
+   <div class="row">
+    <button class="btn" id="expCsv" type="button">CSV (t, x, y)</button>
+    <button class="btn alt" id="expJson" type="button">JSON</button>
+   </div>
+   <p class="hint" data-i18n="expHint">CSV فيه الزمن والدخل والخرج لكل عيّنة؛ JSON فيه الإعدادات والمؤشرات والقمم ومعاملات الفلتر.</p>
+  </div>
+  <div class="card"><div class="log" id="log" aria-live="polite"></div></div>
+ </div>
+</section>
+
+<footer>
+ <div><b>المطور مرتضى / Developer Mortada</b> · MURTAZA ENGINEERING &amp; TECHNOLOGY LABS · LAB 07</div>
+ <div>Instagram <a href="https://instagram.com/hd34" target="_blank" rel="noopener">@hd34</a> · <a href="tel:+17633422732">+17633422732</a> · <a href="tel:+447576061496">+447576061496</a></div>
+ <div><a href="https://murtaza-omr.github.io/murtaza-engineering-labs/" target="_blank" rel="noopener" data-i18n="labsLink">المنصة الموحدة للمختبرات</a> · <a href="https://murtaza-omr.github.io/" target="_blank" rel="noopener" data-i18n="platformLink">منصة المطور مرتضى</a></div>
+</footer>
+</main>
+
+<button id="sabBtn" type="button" aria-label="Sabouna AI" aria-expanded="false" aria-controls="sabPanel"><span class="eye l"></span><span class="eye r"></span></button>
+<div id="sabPanel" role="dialog" aria-label="Sabouna AI">
+ <div id="sabHead"><span>صابونة AI 🔴</span><button class="chip" id="sabClose" type="button" aria-label="Close">✕</button></div>
+ <div id="sabMsgs" role="log" aria-live="polite"></div>
+ <div class="chips" id="sabChips"></div>
+ <form id="sabForm"><input id="sabInput" type="text" autocomplete="off" aria-label="Ask Sabouna AI" placeholder="اسأل صابونة…"><button class="btn" type="submit" data-i18n="send">إرسال</button></form>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):"—";
+let lang="ar";
+const I18N={
+ ar:{title:"مختبر معالجة الإشارات الرقمية",subtitle:"موجات Sine/Square/Triangle/Sawtooth بسلسلة فورييه حقيقية، عيّنات وNyquist وطيّ تردد (Aliasing)، تحويل FFT جذري-2 وطيف، فلاتر FIR بنافذة sinc وIIR ثنائية القطب (Biquad)، التفاف، ضوضاء وSNR، تحليل صوت ومخطط طيفي Spectrogram — كلها محسوبة فعلياً في متصفحك.",dev:"المطور مرتضى / Developer Mortada",note:"الإشارات المولّدة اصطناعية موسومة؛ ملفاتك الصوتية وCSV تُحلَّل محلياً ولا تُرفع لأي خادم",labsLink:"المنصة الموحدة للمختبرات",platformLink:"منصة المطور مرتضى",dash:"لوحة التحكم الحية",dashHint:"كل مؤشر محسوب لحظياً من الإشارة والفلتر الحاليين (FFT حقيقي، RMS، SNR مقابل المرجع النظيف، THD) — لا أرقام زينة.",genSec:"مولّد الإشارة والعيّنات (Sampling / Nyquist)",genHint:"اختر شكل الموجة والتردد والسعة والتوافقيات، ثم حرّك تردد العيّنات fs تحت ضعف تردد الإشارة لترى الطيّ (Aliasing) وتردده الظاهري محسوباً: f_alias=|f−round(f/fs)·fs|.",lgIn:"الدخل x[n]",lgOut:"الخرج المفلتر y[n]",lgClean:"المرجع النظيف",play:"▶ تشغيل الصوت المفلتر",stop:"إيقاف",waveType:"شكل الموجة",f0:"التردد الأساسي f₀",amp:"السعة A",harm:"أعلى رتبة توافقية (Fourier)",fs:"تردد العيّنات fs",npts:"عدد العيّنات N (FFT)",noise:"ضوضاء غاوسية σ (اصطناعية موسومة)",dc:"إزاحة DC",reseed:"ضوضاء جديدة",srcGen:"المصدر: المولّد",fftSec:"الطيف FFT وكشف القمم",fftHint:"FFT جذري-2 تكراري حقيقي مع نافذة Hann اختيارية. القمم تُكشف كحدود قصوى محلية فوق عتبة −60 dB من الأعلى، وTHD محسوب من قدرة التوافقيات مقابل الأساسي.",lgSpecIn:"طيف الدخل",lgSpecOut:"طيف الخرج",win:"نافذة التحليل",peaksH:"أقوى القمم الطيفية (الدخل)",filtSec:"الفلاتر الرقمية FIR / IIR",filtHint:"FIR: تصميم نافذة sinc (Hamming/Blackman/Rectangular) بطول فردي وطور خطي وتأخير مجموعة (M−1)/2 عيّنة. IIR: Biquad بمعادلات RBJ (Low/High/Band-pass/Notch) مع Q. الاستجابة الترددية محسوبة بـDTFT من المعاملات نفسها.",filtKind:"نوع الفلتر",noneOpt:"بدون فلتر (تمرير)",filtType:"الاستجابة",fc:"تردد القطع / المركز fc",fc2:"القطع الثاني fc2 (Band-pass FIR)",taps:"طول FIR (taps فردي)",q:"عامل الجودة Q (IIR)",firWin:"نافذة FIR",convSec:"الالتفاف المتقطع Convolution",convHint:"عدّل التسلسلين x وh (أرقام مفصولة بفواصل) فيُحسب y[n]=Σ x[k]·h[n−k] فعلياً ويُرسم كأعمدة.",audioSec:"تحليل صوت حقيقي ومخطط طيفي Spectrogram",audioHint:"ارفع ملف صوت (WAV/MP3…) فيُفكّ ترميزه محلياً بـWeb Audio، ويُحسب STFT (Hann ‏1024، قفزة 512) والمخطط الطيفي والتردد المهيمن وRMS — الملف لا يغادر جهازك.",audioFile:"ملف صوت",csvFile:"أو استيراد CSV (عمود أرقام = عيّنات)",csvHint:"CSV المستورد يصبح مصدر الإشارة (fs الحالي يُستخدم، يُختار عمود الإشارة تلقائياً، أول N عيّنة تُحلَّل ويُكرَّر دورياً إن كان أقصر مع إعلان ذلك) وتُعطَّل مؤشرات SNR/THD المرجعية بصدق لأن لا مرجع نظيف له.",eqSec:"المعادلات والمراجع وحدود النموذج",limits:"حدود النموذج: الإشارات المولّدة والضوضاء اصطناعية موسومة وليست قياسات؛ منزلق التوافقيات هو أعلى رتبة (المربعة/المثلثة فردية فقط) وسعة A اسمية — قمة المربعة/المنشارية تتجاوزها بظاهرة Gibbs (~+18%) والمنشارية هابطة؛ FFT جذري-2 فقط (N قوة للعدد 2)؛ FIR طوره خطي لكنه يسبب تأخير (M−1)/2 عيّنة وحواف انتقالية وعابر بدء؛ IIR قسم biquad واحد (لا سلاسل SOS) وهو مستقر دائماً ضمن نطاق الواجهة (Q>0 وقطع تحت Nyquist) ويُفحص بشرط Jury المكافئ — عند Q عالٍ تقترب الأقطاب من دائرة الوحدة فيطول الرنين؛ SNR/الخطأ مقابل المرجع النظيف (بدون DC، مع تخطي العابر) فيشمل تشويه الفلتر للإشارة لا الضوضاء فقط؛ THD من طيف المرجع النظيف حتى أعلى توافقية ويُعطَّل عند طيّ التوافقيات أو f₀<4Δf؛ CSV المستورد يُحلَّل أول N عيّنة ويُكرَّر دورياً إن كان أقصر (مُعلن عند الاستيراد)؛ المخطط الطيفي مزيج كل القنوات ومعاين حتى 380 إطاراً؛ تشغيل الصوت باستيفاء خطي وتطبيع عند تجاوز المدى. المراجع: Oppenheim & Schafer, Discrete-Time Signal Processing؛ Smith, The Scientist and Engineer's Guide to DSP؛ RBJ Audio EQ Cookbook.",expSec:"التصدير وسجل الأحداث",expHint:"CSV فيه الزمن والدخل والخرج لكل عيّنة؛ JSON فيه الإعدادات والمؤشرات والقمم ومعاملات الفلتر.",send:"إرسال"},
+ en:{title:"Digital Signal Processing Lab",subtitle:"Sine/Square/Triangle/Sawtooth waves from real Fourier series, sampling, Nyquist and aliasing, radix-2 FFT spectrum, FIR windowed-sinc and IIR biquad filters, convolution, noise/SNR, audio analysis and spectrogram — all computed live in your browser.",dev:"Developer Mortada / المطور مرتضى",note:"Generated signals are labelled synthetic; your audio/CSV files are analysed locally and never uploaded",labsLink:"Unified Labs Platform",platformLink:"Mortada Platform",dash:"Live Dashboard",dashHint:"Every indicator is computed live from the current signal and filter (real FFT, RMS, SNR vs the clean reference, THD) — no decorative numbers.",genSec:"Signal Generator & Sampling (Nyquist)",genHint:"Pick waveform, frequency, amplitude and harmonics, then drag fs below twice the signal frequency to see aliasing and its apparent frequency: f_alias=|f−round(f/fs)·fs|.",lgIn:"Input x[n]",lgOut:"Filtered output y[n]",lgClean:"Clean reference",play:"▶ Play filtered audio",stop:"Stop",waveType:"Waveform",f0:"Fundamental f₀",amp:"Amplitude A",harm:"Highest harmonic order (Fourier)",fs:"Sample rate fs",npts:"Samples N (FFT)",noise:"Gaussian noise σ (labelled synthetic)",dc:"DC offset",reseed:"New noise",srcGen:"Source: generator",fftSec:"FFT Spectrum & Peak Detection",fftHint:"Real iterative radix-2 FFT with optional Hann window. Peaks are local maxima above −60 dB of the top; THD is computed from harmonic vs fundamental power.",lgSpecIn:"Input spectrum",lgSpecOut:"Output spectrum",win:"Analysis window",peaksH:"Strongest spectral peaks (input)",filtSec:"Digital Filters FIR / IIR",filtHint:"FIR: windowed-sinc design (Hamming/Blackman/Rectangular), odd length, linear phase, group delay (M−1)/2 samples. IIR: RBJ biquad (Low/High/Band-pass/Notch) with Q. Frequency response is computed by DTFT from the coefficients themselves.",filtKind:"Filter kind",noneOpt:"No filter (pass-through)",filtType:"Response",fc:"Cutoff / centre fc",fc2:"Second cutoff fc2 (FIR band-pass)",taps:"FIR length (odd taps)",q:"Quality factor Q (IIR)",firWin:"FIR window",convSec:"Discrete Convolution",convHint:"Edit sequences x and h (comma-separated numbers); y[n]=Σ x[k]·h[n−k] is computed for real and drawn as stems.",audioSec:"Real Audio Analysis & Spectrogram",audioHint:"Upload an audio file (WAV/MP3…); it is decoded locally with Web Audio and STFT (Hann 1024, hop 512), spectrogram, dominant frequency and RMS are computed — the file never leaves your device.",audioFile:"Audio file",csvFile:"Or import CSV (number column = samples)",csvHint:"Imported CSV becomes the signal source (current fs is used, the signal column is auto-chosen, first N samples are analysed and shorter files repeat cyclically with an announcement); reference SNR/THD are honestly disabled because it has no clean reference.",eqSec:"Equations, References & Model Limits",limits:"Model limits: generated signals and noise are labelled synthetic, not measurements; the harmonics slider is the highest order (square/triangle odd only) and amplitude A is nominal — square/sawtooth peaks exceed it via Gibbs (~+18%) and the sawtooth is falling; radix-2 FFT only (N a power of two); FIR is linear-phase but adds (M−1)/2-sample delay, transition bands and a startup transient; IIR is a single biquad section (no SOS cascade), always stable within the UI range (Q>0, cutoff below Nyquist) and checked with the equivalent Jury condition — at high Q poles approach the unit circle and ringing lengthens; SNR/error is vs the clean reference (DC excluded, transient skipped) so it includes filter distortion, not noise alone; THD comes from the clean-reference spectrum up to the highest harmonic and is disabled under harmonic aliasing or f₀<4Δf; imported CSV analyses the first N samples and repeats cyclically if shorter (announced on import); the spectrogram is an all-channel mixdown sampled to ≤380 frames; audio playback uses linear interpolation and normalisation if over range. References: Oppenheim & Schafer, Discrete-Time Signal Processing; Smith, The Scientist and Engineer's Guide to DSP; RBJ Audio EQ Cookbook.",expSec:"Export & Event Log",expHint:"CSV holds time, input and output per sample; JSON holds settings, indicators, peaks and filter coefficients.",send:"Send"}
+};
+function logEvent(ar,en){const d=document.createElement("div");d.textContent=new Date().toLocaleTimeString()+" — "+(lang==="ar"?ar:en);const L=$("log");L.prepend(d);while(L.children.length>40)L.lastChild.remove();}
+/* ---------- DSP core ---------- */
+function fft(re,im){const n=re.length;
+ for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
+  if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
+ for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+  for(let i=0;i<n;i+=len){let cwr=1,cwi=0;
+   for(let k=0;k<len/2;k++){const ur=re[i+k],ui=im[i+k];
+    const vr=re[i+k+len/2]*cwr-im[i+k+len/2]*cwi,vi=re[i+k+len/2]*cwi+im[i+k+len/2]*cwr;
+    re[i+k]=ur+vr;im[i+k]=ui+vi;re[i+k+len/2]=ur-vr;im[i+k+len/2]=ui-vi;
+    const nwr=cwr*wr-cwi*wi;cwi=cwr*wi+cwi*wr;cwr=nwr;}}}}
+function windowFn(kind,n,N){if(kind==="hann")return 0.5-0.5*Math.cos(2*Math.PI*n/(N-1));
+ if(kind==="hamming")return 0.54-0.46*Math.cos(2*Math.PI*n/(N-1));
+ if(kind==="blackman")return 0.42-0.5*Math.cos(2*Math.PI*n/(N-1))+0.08*Math.cos(4*Math.PI*n/(N-1));
+ return 1;}
+function spectrum(x,winKind){const N=x.length,re=new Float64Array(N),im=new Float64Array(N);
+ let cg=0;for(let n=0;n<N;n++){const w=windowFn(winKind,n,N);cg+=w;re[n]=x[n]*w;}
+ fft(re,im);const half=N/2,mag=new Float64Array(half+1);
+ for(let k=0;k<=half;k++)mag[k]=Math.hypot(re[k],im[k])/(cg/2)*(k===0||k===half?0.5:1);
+ return mag;}
+function waveSample(type,phase,harm){const t=((phase%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+ if(type==="sine")return Math.sin(t);
+ let s=0;
+ if(type==="square"){for(let k=1;k<=harm;k+=2)s+=Math.sin(k*t)/k;return s*4/Math.PI;}
+ if(type==="triangle"){let sign=1;for(let k=1;k<=harm;k+=2){s+=sign*Math.sin(k*t)/(k*k);sign*=-1;}return s*8/(Math.PI*Math.PI);}
+ for(let k=1;k<=harm;k++)s+=Math.sin(k*t)/k;return s*2/Math.PI;}
+let seed=1234567;
+function randn(){seed=(seed*1103515245+12345)%2147483648;const u1=Math.max(seed/2147483648,1e-12);
+ seed=(seed*1103515245+12345)%2147483648;const u2=seed/2147483648;
+ return Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);}
+function designFIR(type,fc,fc2,fs,taps,winKind){const M=(taps-1)/2,h=new Float64Array(taps);
+ const sinc=u=>Math.abs(u)<1e-12?1:Math.sin(Math.PI*u)/(Math.PI*u);
+ const lp=(cut,n)=>2*cut/fs*sinc(2*cut*(n-M)/fs);
+ for(let n=0;n<taps;n++){let v;
+  if(type==="lowpass")v=lp(fc,n);
+  else if(type==="highpass")v=(n===M?1:0)-lp(fc,n);
+  else v=lp(Math.max(fc,fc2),n)-lp(Math.min(fc,fc2),n);
+  h[n]=v*windowFn(winKind==="rect"?"rect":winKind,n,taps);}
+ /* normalise passband gain to 1 at reference frequency */
+ const fref=type==="lowpass"?0:type==="highpass"?fs/2:(Math.min(fc,fc2)+Math.max(fc,fc2))/2;
+ let gr=0,gi=0;for(let n=0;n<taps;n++){const a=-2*Math.PI*fref*n/fs;gr+=h[n]*Math.cos(a);gi+=h[n]*Math.sin(a);}
+ const g=Math.hypot(gr,gi);if(g>1e-9)for(let n=0;n<taps;n++)h[n]/=g;
+ return h;}
+function designBiquad(type,fc,fs,Q){const w0=2*Math.PI*fc/fs,alpha=Math.sin(w0)/(2*Q),cw=Math.cos(w0);
+ let b0,b1,b2;const a0=1+alpha,a1=-2*cw,a2=1-alpha;
+ if(type==="lowpass"){b0=(1-cw)/2;b1=1-cw;b2=(1-cw)/2;}
+ else if(type==="highpass"){b0=(1+cw)/2;b1=-(1+cw);b2=(1+cw)/2;}
+ else if(type==="bandpass"){b0=alpha;b1=0;b2=-alpha;}
+ else{b0=1;b1=-2*cw;b2=1;}
+ return{b:[b0/a0,b1/a0,b2/a0],a:[1,a1/a0,a2/a0]};}
+function applyFIR(x,h){const y=new Float64Array(x.length);
+ for(let n=0;n<x.length;n++){let s=0;const kmax=Math.min(h.length,n+1);
+  for(let k=0;k<kmax;k++)s+=h[k]*x[n-k];y[n]=s;}return y;}
+function applyBiquad(x,c){const y=new Float64Array(x.length);let x1=0,x2=0,y1=0,y2=0;
+ for(let n=0;n<x.length;n++){const v=c.b[0]*x[n]+c.b[1]*x1+c.b[2]*x2-c.a[1]*y1-c.a[2]*y2;
+  y[n]=v;x2=x1;x1=x[n];y2=y1;y1=v;}return y;}
+function responseDb(kind,coeffs,f,fs){let nr=0,ni=0,dr=1,di=0;const w=-2*Math.PI*f/fs;
+ if(kind==="fir"){for(let n=0;n<coeffs.length;n++){nr+=coeffs[n]*Math.cos(w*n);ni+=coeffs[n]*Math.sin(w*n);}}
+ else{for(let n=0;n<3;n++){nr+=coeffs.b[n]*Math.cos(w*n);ni+=coeffs.b[n]*Math.sin(w*n);}
+  dr=0;di=0;for(let n=0;n<3;n++){dr+=coeffs.a[n]*Math.cos(w*n);di+=coeffs.a[n]*Math.sin(w*n);}}
+ const mag=Math.hypot(nr,ni)/Math.max(Math.hypot(dr,di),1e-12);
+ return 20*Math.log10(Math.max(mag,1e-9));}
+function biquadStable(c){const a1=c.a[1],a2=c.a[2];return Math.abs(a2)<1&&Math.abs(a1)<1+a2;}
+const rms=x=>Math.sqrt(x.reduce((s,v)=>s+v*v,0)/Math.max(x.length,1));
+const peakAbs=x=>x.reduce((m,v)=>Math.max(m,Math.abs(v)),0);
+</script>
+<script>
+"use strict";
+let source="gen",imported=null,state=null,audioCtx=null,audioSrc=null;
+const num=(id,d)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:d;};
+function compute(){
+ const fs=num("fs",8000),N=parseInt($("npts").value,10),f0=num("f0",440),A=num("amp",0.8),
+  harm=Math.round(num("harm",9)),sigma=num("noise",0.05),dc=num("dc",0),wave=$("wave").value;
+ let x,clean=null;
+ if(source==="import"&&imported){x=new Float64Array(N);
+  for(let n=0;n<N;n++)x[n]=imported[n%imported.length];}
+ else{x=new Float64Array(N);clean=new Float64Array(N);const s0=seed;
+  for(let n=0;n<N;n++){clean[n]=A*waveSample(wave,2*Math.PI*f0*n/fs,harm)+dc;
+   x[n]=clean[n]+sigma*randn();}
+  seed=s0;}
+ const kind=$("filtKind").value;let ftype=$("filtType").value;
+ const notchOpt=$("filtType").querySelector('option[value="notch"]');
+ if(notchOpt)notchOpt.disabled=(kind!=="iir");
+ if(kind!=="iir"&&ftype==="notch"){ftype="bandpass";$("filtType").value="bandpass";}
+ let fc=clamp(num("fc",1000),10,fs/2-10),fc2=clamp(num("fc2",2000),10,fs/2-10);
+ const fcClamped=(fc!==num("fc",1000))||(fc2!==num("fc2",2000));
+ if(kind==="fir"&&ftype==="bandpass"&&Math.abs(fc-fc2)<Math.max(20,fs/200)){
+  const sep=Math.max(20,fs/200);
+  if(fc+sep<=fs/2-10)fc2=fc+sep;else fc=Math.max(10,fc2-sep);}
+ let coeffs=null,y,stable=true,delay=0;
+ if(kind==="fir"){
+  coeffs=designFIR(ftype,fc,fc2,fs,Math.round(num("taps",65)),$("firWin").value);
+  y=applyFIR(x,coeffs);delay=(coeffs.length-1)/2;}
+ else if(kind==="iir"){coeffs=designBiquad(ftype,fc,fs,num("q",0.71));
+  stable=biquadStable(coeffs);y=applyBiquad(x,coeffs);}
+ else y=Float64Array.from(x);
+ const win=$("win").value,magIn=spectrum(x,win),magOut=spectrum(y,win);
+ const df=fs/N;
+ const peaks=[];const maxMag=Math.max(...magIn,1e-12);
+ const det=k=>magIn[k]*((k===0||k===magIn.length-1)?2:1);
+ for(let k=0;k<magIn.length;k++){const L=k>0?det(k-1):-1,R=k<magIn.length-1?det(k+1):-1;
+  if(det(k)>L&&det(k)>=R&&magIn[k]>1e-9&&20*Math.log10(magIn[k]/maxMag)>-60)
+   peaks.push({f:k*df,mag:magIn[k],db:20*Math.log10(Math.max(magIn[k],1e-12))});}
+ peaks.sort((a,b)=>b.mag-a.mag);
+ const dom=peaks.length?peaks[0]:{f:0,mag:0,db:-Infinity};
+ let thd=null,thdNote="";
+ const harmMax=wave==="sine"?f0:((wave==="square"||wave==="triangle")?(harm%2?harm:harm-1):harm)*f0;
+ if(clean){
+  if(f0<4*df)thdNote="df";
+  else if(harmMax>=fs/2)thdNote="alias";
+  else if(wave==="sine")thd=0;
+  else{const meanC2=clean.reduce((a,v)=>a+v,0)/N;
+   const goertzel=f=>{let re=0,im=0;const w=-2*Math.PI*f/fs;
+    for(let n=0;n<N;n++){const v=clean[n]-meanC2;re+=v*Math.cos(w*n);im+=v*Math.sin(w*n);}
+    return (2*Math.hypot(re,im)/N)**2;};
+   const fund=goertzel(f0);let harmP=0;
+   for(let m=2;m<=harm;m++){if((wave==="square"||wave==="triangle")&&m%2===0)continue;
+    harmP+=goertzel(m*f0);}
+   thd=fund>0?Math.sqrt(harmP/fund)*100:null;}}
+ let snrIn=null,snrOut=null;
+ if(clean){const meanC=clean.reduce((a,v)=>a+v,0)/N;
+  const sigP=clean.reduce((a,v)=>a+(v-meanC)*(v-meanC),0)/N;
+  const errIn=x.map((v,i)=>v-clean[i]);
+  /* align FIR group delay and skip startup transient for a fair fidelity SNR */
+  const skip=kind==="fir"?Math.min(N-16,coeffs.length-1):kind==="iir"?Math.min(Math.floor(N/4),512):0;
+  const segStart=Math.max(delay,skip);
+  let meanY=0;for(let n=segStart;n<N;n++)meanY+=y[n];meanY/=(N-segStart);
+  const errOut=[];for(let n=segStart;n<N;n++)errOut.push((y[n]-meanY)-(clean[n-delay]-meanC));
+  const peIn=rms(errIn)**2,peOut=rms(errOut)**2;
+  snrIn=peIn>1e-15?10*Math.log10(sigP/peIn):Infinity;
+  snrOut=peOut>1e-15?10*Math.log10(sigP/peOut):Infinity;}
+ const aliasF=Math.abs(f0-Math.round(f0/fs)*fs);
+ const aliased=source==="gen"&&harmMax>=fs/2;
+ const aliasFund=source==="gen"&&f0>=fs/2;
+ state={fs,N,f0,A,harm,sigma,dc,wave,x,y,clean,kind,ftype,fc,fc2,coeffs,stable,delay,
+  magIn,magOut,df,peaks:peaks.slice(0,8),dom,thd,thdNote,harmMax,snrIn,snrOut,aliasF,aliased,aliasFund,fcClamped,
+  rmsIn:rms(x),rmsOut:rms(y),peakIn:peakAbs(x),crest:rms(x)>0?peakAbs(x)/rms(x):0};
+ return state;}
+function axes(ctx,W,H,pad){ctx.strokeStyle="rgba(125,211,252,.25)";ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(pad,8);ctx.lineTo(pad,H-pad);ctx.lineTo(W-8,H-pad);ctx.stroke();}
+function drawTime(){const s=state,cv=$("timePlot"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height,pad=44;
+ ctx.clearRect(0,0,W,H);axes(ctx,W,H,pad);
+ const show=Math.min(s.N,Math.max(64,Math.round(s.fs/Math.max(s.f0,1)*4)));
+ let ymax=Math.max(peakAbs(s.x.slice(0,show)),peakAbs(s.y.slice(0,show)),0.1)*1.15;
+ if(!Number.isFinite(ymax))ymax=1;
+ const X=n=>pad+(W-pad-12)*n/(show-1),Y=v=>H-pad-(H-pad-16)*(v+ymax)/(2*ymax);
+ ctx.strokeStyle="rgba(125,211,252,.18)";ctx.beginPath();ctx.moveTo(pad,Y(0));ctx.lineTo(W-8,Y(0));ctx.stroke();
+ const line=(data,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
+  for(let n=0;n<show;n++){const px=X(n),py=Y(data[n]);n?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();};
+ if(s.clean)line(s.clean,"rgba(251,191,36,.75)",1.4);
+ line(s.x,"rgba(125,211,252,.85)",1.6);line(s.y,"#2ee6a8",2.2);
+ ctx.fillStyle="#9db4d0";ctx.font="12px system-ui";ctx.direction="ltr";ctx.textAlign="left";
+ const ylab=ymax>=1000||ymax<0.01?ymax.toExponential(1):fmt(ymax);
+ ctx.fillText("+"+ylab,6,Y(ymax)+4);ctx.fillText("-"+ylab,6,Y(-ymax)+4);
+ ctx.fillText(fmt(show/s.fs*1000,1)+" ms · "+show+(lang==="ar"?" عيّنة":" samples"),pad+4,H-10);}
+function drawSpec(){const s=state,cv=$("specPlot"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height,pad=48;
+ ctx.clearRect(0,0,W,H);axes(ctx,W,H,pad);
+ const dbOf=m=>20*Math.log10(Math.max(m,1e-9));
+ let top=-Infinity;for(const m of s.magIn)top=Math.max(top,dbOf(m));
+ for(const m of s.magOut)top=Math.max(top,dbOf(m));
+ if(!Number.isFinite(top)||top<=-179)top=0;
+ const floor=top-90,X=k=>pad+(W-pad-12)*k/(s.magIn.length-1),
+  Y=db=>14+(H-pad-20)*(top-db)/(top-floor);
+ const line=(mag,color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
+  for(let k=0;k<mag.length;k++){const px=X(k),py=Y(clamp(dbOf(mag[k]),floor,top));
+   k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();};
+ line(s.magIn,"rgba(167,139,250,.9)",1.6);line(s.magOut,"#2ee6a8",2);
+ ctx.fillStyle="#9db4d0";ctx.font="12px system-ui";ctx.direction="ltr";ctx.textAlign="left";
+ ctx.fillText(fmt(top,0)+" dB",4,20);ctx.fillText(fmt(floor,0)+" dB",4,H-pad);
+ ctx.fillText("0 Hz",pad,H-10);ctx.fillText(fmt(s.fs/2,0)+" Hz (Nyquist)",W-130,H-10);
+ if(s.dom.mag>0){ctx.fillStyle="#fbbf24";ctx.beginPath();
+  ctx.arc(X(Math.round(s.dom.f/s.df)),Y(dbOf(s.dom.mag)),4,0,7);ctx.fill();
+  const lx=X(Math.round(s.dom.f/s.df));ctx.textAlign=lx>W-120?"right":"left";
+  ctx.fillText(fmt(s.dom.f,0)+" Hz",lx+(lx>W-120?-8:8),Math.max(14,Y(dbOf(s.dom.mag))-6));ctx.textAlign="left";}}
+function drawResp(){const s=state,cv=$("respPlot"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height,pad=48;
+ ctx.clearRect(0,0,W,H);axes(ctx,W,H,pad);
+ let top=12;const floor=-90;
+ if(s.kind!=="none")for(const f of [s.fc,s.fc2])top=Math.max(top,Math.ceil(responseDb(s.kind,s.coeffs,f,s.fs)+2));
+ const X=f=>pad+(W-pad-12)*f/(s.fs/2),Y=db=>14+(H-pad-20)*(top-clamp(db,floor,top))/(top-floor);
+ ctx.strokeStyle="rgba(251,191,36,.5)";ctx.setLineDash([5,4]);ctx.beginPath();
+ ctx.moveTo(pad,Y(-3));ctx.lineTo(W-8,Y(-3));ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle="#fbbf24";ctx.font="12px system-ui";ctx.direction="ltr";ctx.textAlign="left";
+ ctx.fillText("-3 dB",pad+4,Y(-3)-5);
+ if(s.kind!=="none"){ctx.strokeStyle="#2ee6a8";ctx.lineWidth=2.2;ctx.beginPath();
+  const pts=[];for(let i=0;i<=720;i++)pts.push(s.fs/2*i/720);
+  pts.push(s.fc);if(s.ftype==="bandpass")pts.push(s.fc2);pts.sort((a,b)=>a-b);
+  pts.forEach((f,i)=>{const px=X(f),py=Y(responseDb(s.kind,s.coeffs,f,s.fs));
+   i?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.stroke();
+  ctx.strokeStyle="rgba(251,191,36,.55)";ctx.setLineDash([3,4]);
+  [s.fc].concat(s.ftype==="bandpass"?[s.fc2]:[]).forEach(f=>{ctx.beginPath();
+   ctx.moveTo(X(f),14);ctx.lineTo(X(f),H-pad);ctx.stroke();});ctx.setLineDash([]);}
+ else{ctx.strokeStyle="#7dd3fc";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pad,Y(0));ctx.lineTo(W-8,Y(0));ctx.stroke();}
+ ctx.fillStyle="#9db4d0";ctx.fillText("0 Hz",pad,H-10);
+ ctx.fillText(fmt(s.fs/2,0)+" Hz",W-70,H-10);ctx.fillText("+"+top+" dB",4,20);ctx.fillText("-90 dB",4,H-pad);}
+function kpi(lab,val,unit){return '<div class="kpi"><div class="lab">'+lab+'</div><div class="num">'+val+
+ (unit?' <span class="unit">'+unit+'</span>':'')+'</div></div>';}
+function render(){const s=compute(),ar=lang==="ar";
+ $("f0V").textContent=fmt(s.f0,0)+" Hz";$("ampV").textContent=fmt(s.A);
+ $("harmV").textContent=s.harm;$("fsV").textContent=fmt(s.fs,0)+" Hz";
+ $("noiseV").textContent=fmt(s.sigma);$("dcV").textContent=fmt(s.dc);
+ $("fcV").textContent=fmt(s.fc,0)+" Hz";$("fc2V").textContent=fmt(s.fc2,0)+" Hz";
+ $("tapsV").textContent=Math.round(num("taps",65));$("qV").textContent=fmt(num("q",0.71));
+ const snrTxt=v=>v===null?"—":(v===Infinity?"∞":fmt(v,1));
+ $("kpis").innerHTML=
+  kpi(ar?"تردد العيّنات fs":"Sample rate fs",fmt(s.fs,0),"Hz")+
+  kpi(ar?"حد Nyquist":"Nyquist limit",fmt(s.fs/2,0),"Hz")+
+  kpi(ar?"العيّنات N / الدقة Δf":"Samples N / Δf",s.N+" / "+fmt(s.df,2),"Hz")+
+  kpi(ar?"المهيمن للدخل (FFT)":"Dominant input (FFT)",fmt(s.dom.f,1),"Hz")+
+  kpi(ar?"RMS الدخل / الخرج":"RMS in / out",fmt(s.rmsIn,3)+" / "+fmt(s.rmsOut,3),"")+
+  kpi(ar?"SNR/خطأ مقابل المرجع":"SNR/error vs ref",snrTxt(s.snrIn)+" → "+snrTxt(s.snrOut),"dB")+
+  kpi(ar?"THD (مرجع نظيف)":"THD (clean ref)",s.thd===null?"—":fmt(s.thd,2),s.thd===null?"":"%")+
+  kpi(ar?"عامل قمة الدخل":"Input crest factor",s.rmsIn>0?fmt(s.crest,2):"—","")+
+  kpi(ar?"المدة":"Duration",fmt(s.N/s.fs*1000,1),"ms")+
+  kpi(ar?"تأخير المجموعة":"Group delay",s.kind==="fir"?s.delay+" smp":(s.kind==="iir"?(ar?"متغير":"varies"):"0"),"")+
+  kpi(ar?"المصدر":"Source",source==="gen"?(ar?"مولّد (اصطناعي)":"Generator (synthetic)"):(ar?"CSV مستورد":"Imported CSV"),"")+
+  kpi(ar?"حالة الطيّ Aliasing":"Aliasing",source!=="gen"?"—":(s.aliased?(ar?"⚠ يحدث":"⚠ YES"):(ar?"لا":"No")),"");
+ const st=$("mainStatus");
+ if(source!=="gen"){st.className="status warn";
+  st.textContent=ar?("مصدر CSV مستورد: الطيّ غير قابل للحكم (لا مرجع لما قبل العيّنات) وSNR/THD معطّلة بصدق. المهيمن للدخل "+fmt(s.dom.f,1)+" Hz عند fs="+fmt(s.fs,0)+" Hz.")
+   :("Imported CSV source: aliasing cannot be judged (no pre-sampling reference) and SNR/THD are honestly disabled. Dominant input "+fmt(s.dom.f,1)+" Hz at fs="+fmt(s.fs,0)+" Hz.");}
+ else if(s.aliasFund){st.className="status bad";
+  st.textContent=ar?("⚠ طيّ تردد: f₀="+fmt(s.f0,0)+" Hz ≥ Nyquist="+fmt(s.fs/2,0)+" Hz — تظهر الإشارة عند f_alias="+fmt(s.aliasF,1)+" Hz. ارفع fs فوق "+fmt(2*s.f0,0)+" Hz لإصلاحها.")
+   :("⚠ Aliasing: f₀="+fmt(s.f0,0)+" Hz ≥ Nyquist="+fmt(s.fs/2,0)+" Hz — the signal appears at f_alias="+fmt(s.aliasF,1)+" Hz. Raise fs above "+fmt(2*s.f0,0)+" Hz to fix it.");}
+ else if(s.aliased){st.className="status warn";
+  st.textContent=ar?("⚠ طيّ توافقيات: الأساسي f₀="+fmt(s.f0,0)+" Hz سليم، لكن أعلى توافقية "+fmt(s.harmMax,0)+" Hz ≥ Nyquist="+fmt(s.fs/2,0)+" Hz فتُطوى داخل النطاق وتشوّه الشكل/THD. ارفع fs فوق "+fmt(2*s.harmMax,0)+" Hz أو قلّل التوافقيات.")
+   :("⚠ Harmonic aliasing: fundamental f₀="+fmt(s.f0,0)+" Hz is fine, but the highest harmonic "+fmt(s.harmMax,0)+" Hz ≥ Nyquist="+fmt(s.fs/2,0)+" Hz folds in-band and distorts shape/THD. Raise fs above "+fmt(2*s.harmMax,0)+" Hz or reduce harmonics.");}
+ else{st.className="status";
+  st.textContent=ar?("✓ لا طيّ: أعلى مكوّن "+fmt(s.harmMax,0)+" Hz تحت Nyquist="+fmt(s.fs/2,0)+" Hz. المهيمن للدخل "+fmt(s.dom.f,1)+" Hz، وSNR/الخطأ مقابل المرجع "+snrTxt(s.snrIn)+" ← "+snrTxt(s.snrOut)+" dB.")
+   :("✓ No aliasing: highest component "+fmt(s.harmMax,0)+" Hz is below Nyquist="+fmt(s.fs/2,0)+" Hz. Dominant input "+fmt(s.dom.f,1)+" Hz, SNR/error vs reference "+snrTxt(s.snrIn)+" → "+snrTxt(s.snrOut)+" dB.");}
+ if(s.thdNote==="df")st.textContent+=ar?" ملاحظة: THD معطّل لأن f₀ أصغر من 4·Δf (دقة غير كافية).":" Note: THD disabled because f₀ < 4·Δf (insufficient resolution).";
+ if(s.thdNote==="alias")st.textContent+=ar?" ملاحظة: THD معطّل لأن التوافقيات مطوية.":" Note: THD disabled because harmonics are aliased.";
+ /* contextual control disabling */
+ $("harm").disabled=(s.wave==="sine"||source!=="gen");
+ ["wave","f0","amp","noise","dc"].forEach(id=>$(id).disabled=(source!=="gen"));
+ $("reseedBtn").disabled=(source!=="gen");
+ $("fc2").disabled=!(s.kind==="fir"&&s.ftype==="bandpass");
+ $("q").disabled=(s.kind!=="iir");
+ $("taps").disabled=$("firWin").disabled=(s.kind!=="fir");
+ $("fc").disabled=$("filtType").disabled=(s.kind==="none");
+ $("srcGenBtn").textContent=source==="gen"?(ar?"المصدر: المولّد ✓":"Source: generator ✓"):(ar?"عودة لمصدر المولّد":"Back to generator source");
+ const fsEl=$("filtStatus");
+ if(s.kind==="none"){fsEl.className="status";fsEl.textContent=ar?"بدون فلتر: الخرج = الدخل (0 dB عند كل الترددات).":"No filter: output = input (0 dB at all frequencies).";}
+ else if(s.kind==="fir"){const trans=4*s.fs/s.coeffs.length;
+  const weak=(s.ftype==="bandpass"&&trans>Math.abs(s.fc2-s.fc))||(s.ftype!=="bandpass"&&trans>s.fc);
+  fsEl.className="status"+(weak?" warn":"");
+  fsEl.textContent="FIR "+s.ftype+" · "+s.coeffs.length+(ar?" tap · طور خطي · تأخير ":" taps · linear phase · delay ")+s.delay+(ar?" عيّنة":" samples")+
+   (s.ftype==="bandpass"?(ar?" · النطاق ":" · band ")+fmt(Math.min(s.fc,s.fc2),0)+"–"+fmt(Math.max(s.fc,s.fc2),0)+" Hz":" · fc="+fmt(s.fc,0)+" Hz")+
+   (ar?" · كسب عند fc = ":" · gain at fc = ")+fmt(responseDb("fir",s.coeffs,s.fc,s.fs),2)+" dB"+
+   (weak?(ar?" · ⚠ عرض الانتقال التقريبي "+fmt(trans,0)+" Hz واسع نسبةً للقطع/النطاق — زد taps أو ارفع fc":" · ⚠ transition width ≈"+fmt(trans,0)+" Hz is wide vs cutoff/band — add taps or raise fc"):"")+
+   (s.fcClamped?(ar?" · (قُصّ القطع تحت Nyquist)":" · (cutoff clamped below Nyquist)"):"");}
+ else{fsEl.className="status"+(s.stable?"":" bad");
+  fsEl.textContent="IIR biquad "+s.ftype+" · fc="+fmt(s.fc,0)+" Hz · Q="+fmt(num("q",0.71))+
+   " · b=["+s.coeffs.b.map(v=>fmt(v,4)).join(", ")+"] a=[1, "+fmt(s.coeffs.a[1],4)+", "+fmt(s.coeffs.a[2],4)+"] · "+
+   (s.stable?(ar?"مستقر ✓ (الأقطاب داخل دائرة الوحدة)":"stable ✓ (poles inside unit circle)"):(ar?"⚠ غير مستقر!":"⚠ UNSTABLE!"));}
+ $("peakTable").innerHTML="<table><tr><th>#</th><th>f (Hz)</th><th>"+(ar?"السعة":"Magnitude")+"</th><th>dB</th></tr>"+
+  (s.peaks.length?s.peaks.map((p,i)=>"<tr><td>"+(i+1)+"</td><td class='mono'>"+fmt(p.f,1)+"</td><td class='mono'>"+fmt(p.mag,4)+"</td><td class='mono'>"+fmt(p.db,1)+"</td></tr>").join("")
+   :"<tr><td colspan='4'>—</td></tr>")+"</table>";
+ drawTime();drawSpec();drawResp();drawConv();}
+function parseSeq(txt){const hasEmptyField=/(^|[,;\u060C])\s*([,;\u060C]|$)/.test(txt.trim());
+ const toks=txt.split(/[,;\s\u060C]+/).filter(t=>t.length);
+ const bad=toks.filter(t=>!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t)||!Number.isFinite(Number(t)));
+ if(hasEmptyField&&txt.trim())bad.push("(empty)");
+ return{vals:toks.map(Number).filter(Number.isFinite),bad,trunc:toks.length>64};}
+function drawConv(){const px=parseSeq($("convX").value),ph=parseSeq($("convH").value);
+ const x=px.vals.slice(0,64),h=ph.vals.slice(0,64),ar=lang==="ar";
+ const cv0=$("convPlot"); 
+ if(px.bad.length||ph.bad.length||!x.length||!h.length){
+  $("convOut").textContent=ar?"⚠ أدخل أرقاماً صالحة مفصولة بفواصل في x وh (لا فراغ ولا نصوص)."
+   :"⚠ Enter valid comma-separated numbers in x and h (no blanks or text).";
+  const c0=cv0.getContext("2d");c0.clearRect(0,0,cv0.width,cv0.height);return;}
+ const y=[];for(let n=0;n<x.length+h.length-1;n++){let s=0;
+  for(let k=0;k<x.length;k++){const j=n-k;if(j>=0&&j<h.length)s+=x[k]*h[j];}y.push(s);}
+ if(!y.every(Number.isFinite)){$("convOut").textContent=ar?"⚠ تجاوز عددي: النتيجة غير منتهية — قلّل القيم.":"⚠ Numeric overflow: result is not finite — reduce values.";
+  const c1=cv0.getContext("2d");c1.clearRect(0,0,cv0.width,cv0.height);return;}
+ $("convOut").textContent="y[n] = ["+y.map(v=>Math.abs(v)>0&&Math.abs(v)<0.001?v.toExponential(2):fmt(v,3)).join(", ")+"]  ("+(ar?"الطول ":"len ")+y.length+")"+
+  ((px.trunc||ph.trunc)?(ar?" · ⚠ اقتُطع الإدخال عند 64 قيمة":" · ⚠ input truncated at 64 values"):"");
+ const cv=$("convPlot"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height,pad=40;
+ ctx.clearRect(0,0,W,H);axes(ctx,W,H,pad);
+ const nmax=Math.max(x.length,h.length,y.length,1);
+ const vmax=Math.max(...x.map(Math.abs),...h.map(Math.abs),...y.map(Math.abs),0.1)*1.15;
+ const X=n=>pad+(W-pad-16)*(n+0.5)/nmax,Y=v=>H-pad-(H-pad-18)*(v+vmax)/(2*vmax);
+ ctx.strokeStyle="rgba(125,211,252,.2)";ctx.beginPath();ctx.moveTo(pad,Y(0));ctx.lineTo(W-8,Y(0));ctx.stroke();
+ const stems=(data,color,off)=>{ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;
+  data.forEach((v,n)=>{ctx.beginPath();ctx.moveTo(X(n)+off,Y(0));ctx.lineTo(X(n)+off,Y(v));ctx.stroke();
+   ctx.beginPath();ctx.arc(X(n)+off,Y(v),3.5,0,7);ctx.fill();});};
+ const off=Math.min(7,(W-pad-16)/nmax/3);
+ stems(x,"#7dd3fc",-off);stems(h,"#a78bfa",0);stems(y,"#2ee6a8",off);}
+let renderQueued=false;
+function queueRender(){if(renderQueued)return;renderQueued=true;
+ requestAnimationFrame(()=>{renderQueued=false;render();});}
+["wave","f0","amp","harm","fs","npts","noise","dc","win","filtKind","filtType","fc","fc2","taps","q","firWin"]
+ .forEach(id=>$(id).addEventListener("input",queueRender));
+["convX","convH"].forEach(id=>$(id).addEventListener("input",drawConv));
+$("reseedBtn").onclick=()=>{seed=(Math.random()*2147483647)|0;render();
+ logEvent("ضوضاء اصطناعية جديدة","New synthetic noise realisation");};
+$("srcGenBtn").onclick=()=>{source="gen";render();logEvent("المصدر: المولّد","Source: generator");};
+function download(name,text,type){const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+$("expCsv").onclick=()=>{const s=state;let out="t_s,x,y\n";
+ for(let n=0;n<s.N;n++)out+=(n/s.fs).toPrecision(8)+","+s.x[n].toPrecision(8)+","+s.y[n].toPrecision(8)+"\n";
+ download("lab-dsp-signal.csv",out,"text/csv");logEvent("صُدّر CSV ("+s.N+" عيّنة)","Exported CSV ("+s.N+" samples)");};
+$("expJson").onclick=()=>{const s=state;
+ const safe=v=>typeof v==="number"&&!Number.isFinite(v)?String(v):v;
+ download("lab-dsp-summary.json",JSON.stringify({lab:"LAB 07 Digital Signal Processing",
+  developer:"Developer Mortada / المطور مرتضى",source,fs:s.fs,N:s.N,df:s.df,
+  wave:source==="gen"?s.wave:null,f0:source==="gen"?s.f0:null,
+  amplitude:source==="gen"?s.A:null,highestHarmonicOrder:source==="gen"?s.harm:null,
+  noiseSigma:source==="gen"?s.sigma:null,dc:source==="gen"?s.dc:null,
+  importedLength:source==="import"&&imported?imported.length:null,
+  nyquist:s.fs/2,aliased:source==="gen"?s.aliased:null,
+  aliasFrequency:source==="gen"&&s.aliasFund?s.aliasF:null,highestComponentHz:source==="gen"?s.harmMax:null,dominantInputHz:s.dom.f,rmsIn:s.rmsIn,rmsOut:s.rmsOut,crest:s.crest,
+  snrInDb:s.snrIn===Infinity?"Infinity":s.snrIn,snrOutDb:s.snrOut===Infinity?"Infinity":s.snrOut,
+  thdPercent:s.thd,thdNote:s.thdNote||null,filter:{kind:s.kind,type:s.ftype,fc:s.fc,fc2:s.fc2,
+  coefficients:s.kind==="fir"?Array.from(s.coeffs):s.coeffs,stable:s.stable,groupDelaySamples:s.delay},
+  peaks:s.peaks},(k,v)=>safe(v),2),"application/json");
+ logEvent("صُدّر JSON","Exported JSON summary");};
+$("playBtn").onclick=async()=>{const s=state;try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  await audioCtx.resume();
+  if(audioSrc){try{audioSrc.stop();}catch(e){}}
+  const dur=2,len=Math.floor(audioCtx.sampleRate*dur);
+  const buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate),ch=buf.getChannelData(0);
+  const ratio=s.fs/audioCtx.sampleRate,pk=peakAbs(s.y),gain=pk>0.95?0.95/pk:0.8;
+  for(let i=0;i<len;i++){const pos=(i*ratio)%s.N,i0=Math.floor(pos),fr=pos-i0;
+   const v=s.y[i0]*(1-fr)+s.y[(i0+1)%s.N]*fr;
+   ch[i]=clamp(v*gain,-1,1)*Math.min(1,i/2000,(len-i)/4000);}
+  audioSrc=audioCtx.createBufferSource();audioSrc.buffer=buf;
+  audioSrc.connect(audioCtx.destination);
+  $("playBtn").textContent=lang==="ar"?"🔊 يُشغَّل الآن…":"🔊 Playing…";
+  const mySrc=audioSrc;
+  audioSrc.onended=()=>{if(audioSrc===mySrc){audioSrc=null;$("playBtn").textContent=I18N[lang].play;}};
+  audioSrc.start();
+  logEvent("تشغيل الخرج المفلتر (استيفاء خطي لإعادة العيّنات)","Playing filtered output (linear-interpolation resampling)");
+ }catch(e){logEvent("تعذّر تشغيل الصوت","Audio playback unavailable");
+  $("playBtn").textContent=I18N[lang].play;}};
+$("stopBtn").onclick=()=>{if(audioSrc){try{audioSrc.stop();}catch(e){}audioSrc=null;
+  $("playBtn").textContent=I18N[lang].play;
+  logEvent("أُوقف التشغيل","Playback stopped");}};
+$("csvFile").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ const st=$("csvStatus");st.style.display="block";
+ const fail=(ar,en)=>{st.className="status bad";st.textContent=lang==="ar"?ar:en;
+  logEvent(ar,en);};
+ if(f.size>20*1024*1024){fail("⚠ ملف CSV أكبر من 20MB — رُفض قبل القراءة.","⚠ CSV larger than 20MB — rejected before reading.");return;}
+ f.text().then(t=>{
+  const rows=t.split(/\r?\n/).map(r=>r.trim()).filter(r=>r.length);
+  if(!rows.length){fail("⚠ ملف فارغ.","⚠ Empty file.");return;}
+  const splitRow=r=>r.split(/[,;\t]/).map(c=>c.trim().replace(/^"|"$/g,""));
+  let header=null,dataRows=rows;
+  const first=splitRow(rows[0]);
+  if(first.some(c=>c!==""&&!Number.isFinite(Number(c)))){header=first.map(c=>c.toLowerCase());dataRows=rows.slice(1);}
+  const grid=dataRows.slice(0,200000).map(splitRow);
+  let ncols=0;for(const r of grid)ncols=Math.max(ncols,r.length);
+  let col=0,namedCol=false;
+  if(header){const named=header.findIndex(c=>["x","value","signal","amplitude","sample","y"].includes(c));
+   if(named>=0){col=named;namedCol=true;}}
+  if(ncols>1&&!namedCol){
+   /* pick the non-monotonic column with largest variance (skip a time column) */
+   let best=-1,bestScore=-1;
+   for(let c=0;c<ncols;c++){const vals=grid.map(r=>Number(r[c])).filter(Number.isFinite);
+    if(vals.length<16)continue;
+    let mono=true;for(let i=1;i<vals.length;i++)if(vals[i]<vals[i-1]){mono=false;break;}
+    const mean=vals.reduce((a,v)=>a+v,0)/vals.length;
+    const varr=vals.reduce((a,v)=>a+(v-mean)*(v-mean),0)/vals.length;
+    const score=mono?-1:varr;
+    if(score>bestScore){bestScore=score;best=c;}}
+   if(best>=0)col=best;}
+  const rawCells=grid.map(r=>r[col]);
+  const vals=rawCells.filter(c=>c!==undefined&&c!=="").map(Number).filter(Number.isFinite);
+  const dropped=rawCells.length-vals.length;
+  if(vals.length<16){fail("⚠ CSV غير صالح: أقل من 16 رقماً في العمود المختار.","⚠ Invalid CSV: fewer than 16 numbers in the chosen column.");return;}
+  const truncated=vals.length>65536;
+  imported=vals.slice(0,65536);source="import";render();
+  const s=state,repeated=imported.length<s.N,partial=imported.length>s.N;
+  st.className="status";
+  st.textContent=(lang==="ar"?"✓ استُورد ":"✓ Imported ")+imported.length+(lang==="ar"?" عيّنة من العمود ":" samples from column ")+(col+1)+
+   (truncated?(lang==="ar"?" (اقتُطع عند 65536)":" (truncated at 65536)"):"")+
+   (repeated?(lang==="ar"?" · ⚠ أقل من N فتُكرَّر دورياً لملء الإطار":" · ⚠ shorter than N, repeated cyclically to fill the frame"):"")+
+   (partial?(lang==="ar"?" · يُحلَّل أول N="+s.N+" عيّنة فقط":" · only first N="+s.N+" samples analysed"):"")+
+   (dropped>0?(lang==="ar"?" · ⚠ حُذفت "+dropped+" خلية فارغة/غير رقمية":" · ⚠ dropped "+dropped+" empty/non-numeric cells"):"");
+  logEvent("استُورد CSV: "+imported.length+" عيّنة (عمود "+(col+1)+")",
+           "Imported CSV: "+imported.length+" samples (column "+(col+1)+")");
+ }).catch(()=>fail("⚠ تعذّرت قراءة الملف.","⚠ Could not read the file."));});
+$("audioFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ const st=$("audioStatus");st.className="status";window.__audioIdle=false;
+ if(f.size>50*1024*1024){st.className="status bad";
+  st.textContent=lang==="ar"?"⚠ ملف صوت أكبر من 50MB — رُفض قبل فك الترميز.":"⚠ Audio file larger than 50MB — rejected before decoding.";return;}
+ st.textContent=lang==="ar"?"جارٍ فك الترميز محلياً…":"Decoding locally…";
+ try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const buf=await audioCtx.decodeAudioData(await f.arrayBuffer());
+  if(buf.duration>600){st.className="status bad";
+   st.textContent=lang==="ar"?"⚠ ملف أطول من 10 دقائق — رُفض لحماية ذاكرة الهاتف.":"⚠ File longer than 10 minutes — rejected to protect phone memory.";return;}
+  const fsA=buf.sampleRate;
+  const ch=new Float32Array(buf.length);
+  for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);
+   for(let i=0;i<buf.length;i++)ch[i]+=d[i]/buf.numberOfChannels;}
+  const F=1024,hop=512,frames=Math.max(1,Math.floor((ch.length-F)/hop)+1);
+  const cv=$("spec2Plot"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+  const cols=Math.min(frames,380),rows=F/2;
+  let gmax=1e-9;const grid=[];
+  for(let c=0;c<cols;c++){const fr=Math.floor(c*frames/cols),off=fr*hop;
+   const re=new Float64Array(F),im=new Float64Array(F);
+   for(let n=0;n<F;n++)re[n]=(ch[off+n]||0)*windowFn("hann",n,F);
+   fft(re,im);const col=new Float64Array(rows);
+   for(let k=0;k<rows;k++){col[k]=Math.hypot(re[k],im[k]);if(col[k]>gmax)gmax=col[k];}
+   grid.push(col);}
+  const img=ctx.createImageData(W,H);
+  for(let px=0;px<W;px++){const col=grid[Math.min(cols-1,Math.floor(px/W*cols))];
+   for(let py=0;py<H;py++){const k=Math.min(rows-1,Math.floor((1-py/H)*rows));
+    const v=clamp((20*Math.log10(Math.max(col[k]/gmax,1e-9))+80)/80,0,1);
+    const i=(py*W+px)*4;
+    img.data[i]=Math.round(20+235*v*v);img.data[i+1]=Math.round(16+214*v);
+    img.data[i+2]=Math.round(48+200*(1-v)*v);img.data[i+3]=255;}}
+  ctx.putImageData(img,0,0);
+  ctx.fillStyle="rgba(238,246,255,.92)";ctx.font="13px system-ui";ctx.direction="ltr";ctx.textAlign="left";
+  ctx.fillText(fmt(fsA/2,0)+" Hz",8,18);ctx.fillText("0 Hz",8,H-8);
+  ctx.textAlign="right";ctx.fillText(fmt(buf.duration,1)+" s →",W-8,H-8);ctx.textAlign="left";
+  const mid=grid[Math.floor(cols/2)];let km=1;
+  for(let k=2;k<rows;k++)if(mid[k]>mid[km])km=k;
+  let ss=0;for(let i=0;i<ch.length;i++)ss+=ch[i]*ch[i];
+  const fullRms=ch.length?Math.sqrt(ss/ch.length):0;
+  const silent=fullRms<1e-6,midSilent=!silent&&mid[km]<1e-9;
+  st.textContent=(lang==="ar"?"✓ حُلّل محلياً (مزيج كل القنوات): ":"✓ Analysed locally (all-channel mixdown): ")+f.name+" · "+
+   fmt(buf.duration,2)+" s · "+fsA+(lang==="ar"?" Hz (معدل فك ترميز المتصفح) · ":" Hz (browser decode rate) · ")+
+   buf.numberOfChannels+" ch · RMS "+fmt(fullRms,4)+" · "+
+   (silent?(lang==="ar"?"صمت/لا إشارة — لا تردد مهيمن":"silence/no signal — no dominant frequency")
+    :midSilent?(lang==="ar"?"إطار المنتصف صامت — لا مهيمن فيه":"mid frame is silent — no dominant there")
+    :(lang==="ar"?"المهيمن بإطار المنتصف ≈ ":"dominant (mid frame) ≈ ")+fmt(km*fsA/F,0)+" Hz")+
+   (frames>cols?(lang==="ar"?" · المخطط معاين حتى 380 إطاراً":" · spectrogram sampled to ≤380 frames"):"");
+  logEvent("حُلّل ملف صوت: "+f.name,"Analysed audio file: "+f.name);
+ }catch(err){st.className="status bad";
+  const cv=$("spec2Plot");cv.getContext("2d").clearRect(0,0,cv.width,cv.height);
+  st.textContent=lang==="ar"?"تعذّر فك ترميز هذا الملف في المتصفح (صيغة غير مدعومة أو ملف تالف).":"Could not decode this file in the browser (unsupported format or corrupt file).";}});
+</script>
+<script>
+"use strict";
+function setLang(l){lang=l;document.documentElement.lang=l;
+ document.documentElement.dir=l==="ar"?"rtl":"ltr";
+ document.querySelectorAll("[data-i18n]").forEach(el=>{const k=el.getAttribute("data-i18n");
+  if(I18N[l][k])el.textContent=I18N[l][k];});
+ $("langBtn").textContent=l==="ar"?"English":"العربية";
+ $("sabInput").placeholder=l==="ar"?"اسأل صابونة…":"Ask Sabouna…";
+ $("sabInput").setAttribute("aria-label",l==="ar"?"اسأل صابونة AI":"Ask Sabouna AI");
+ if(window.__audioIdle)$("audioStatus").textContent=l==="ar"
+  ?"بانتظار ملف صوت للتحليل المحلي — أو جرّب المولّد أعلاه."
+  :"Waiting for an audio file for local analysis — or try the generator above.";
+ renderChips();render();}
+$("langBtn").onclick=()=>setLang(lang==="ar"?"en":"ar");
+/* ---------- Sabouna AI ---------- */
+const sabHistory=[];
+function sabAdd(text,me){const d=document.createElement("div");
+ d.className="msg "+(me?"me":"bot");d.textContent=text;$("sabMsgs").appendChild(d);
+ $("sabMsgs").scrollTop=$("sabMsgs").scrollHeight;return d;}
+function localAnswer(qRaw){const q=qRaw.toLowerCase(),ar=lang==="ar",s=state;
+ const has=(...ws)=>ws.some(w=>q.includes(w));
+ if(has("من أنت","من انت","اسمك","من مطوّرك","من مطورك","عرف بنفسك","عرّف بنفسك","who are you","your name","who created you","who developed you"))
+  return ar?"أنا صابونة AI 🔴 مساعد هذا المختبر، طوّرني المطور مرتضى.":"I'm Sabouna AI 🔴 this lab's assistant, developed by Developer Mortada.";
+ if(has("كيف أستخدم المختبر","كيف استخدم المختبر","كيف أستخدم هذا","طريقة استخدام المختبر","how to use this lab","how do i use this","how to use the lab"))
+  return ar?"١) اختر الموجة وf₀ وfs وراقب الطيّ. ٢) انظر الطيف والقمم. ٣) صمّم فلتر FIR/IIR وقارن SNR. ٤) جرّب الالتفاف. ٥) ارفع صوتاً أو CSV. ٦) صدّر CSV/JSON."
+   :"1) Pick waveform, f₀ and fs; watch aliasing. 2) Inspect spectrum and peaks. 3) Design FIR/IIR and compare SNR. 4) Try convolution. 5) Upload audio or CSV. 6) Export CSV/JSON.";
+ if(has("nyquist","نايكويست","طيّ التردد","طي التردد","aliasing","الالتباس الترددي")){
+  if(source!=="gen")return ar?"المصدر الحالي CSV مستورد: الطيّ غير قابل للحكم لأن لا مرجع لما قبل العيّنات. نظرية Nyquist: لازم fs > 2·fmax قبل أخذ العيّنات."
+   :"Current source is imported CSV: aliasing cannot be judged without a pre-sampling reference. Nyquist: fs must exceed 2·fmax before sampling.";
+  return ar?("نظرية Nyquist: لازم fs > 2·fmax وإلا يحدث طيّ وتظهر الإشارة عند f_alias=|f−round(f/fs)·fs|. حالياً fs="+fmt(s.fs,0)+" وNyquist="+fmt(s.fs/2,0)+" Hz وf₀="+fmt(s.f0,0)+" Hz — "+(s.aliasFund?("يحدث طيّ للأساسي والتردد الظاهري "+fmt(s.aliasF,1)+" Hz!"):s.aliased?("الأساسي سليم لكن أعلى توافقية "+fmt(s.harmMax,0)+" Hz مطوية!"):"لا طيّ الآن."))
+   :("Nyquist: fs must exceed 2·fmax or aliasing folds the signal to f_alias=|f−round(f/fs)·fs|. Now fs="+fmt(s.fs,0)+", Nyquist="+fmt(s.fs/2,0)+" Hz, highest component "+fmt(s.harmMax,0)+" Hz — "+(s.aliased?("aliasing IS happening!"):"no aliasing now."));}
+ if(has("fft","الطيف الترددي","طيف الإشارة","طيف الاشارة","fft spectrum","signal spectrum","فورييه","fourier"))
+  return ar?("FFT يحسب X[k]=Σx[n]w[n]e^(−j2πkn/N) بزمن O(N log N). هنا N="+s.N+" والدقة Δf="+fmt(s.df,2)+" Hz، وأقوى قمة عند "+fmt(s.dom.f,1)+" Hz. النافذة Hann تقلل التسرّب الطيفي مقابل قمة أعرض.")
+   :("FFT computes X[k]=Σx[n]w[n]e^(−j2πkn/N) in O(N log N). Here N="+s.N+", resolution Δf="+fmt(s.df,2)+" Hz, strongest peak at "+fmt(s.dom.f,1)+" Hz. The Hann window reduces spectral leakage at the cost of a wider peak.");
+ if(has("fir","iir","الفلتر","فلتر رقمي","فلتر الإشارة","digital filter","filter design","biquad")){
+  if(s.kind==="none")return ar?"لا يوجد فلتر مطبق حالياً (تمرير مباشر). FIR نافذة sinc: طور خطي ومستقر دائماً؛ IIR biquad RBJ: حواف أحدّ وطور غير خطي. اختر نوعاً من قسم الفلاتر."
+   :"No filter is applied right now (pass-through). FIR windowed-sinc: linear phase, always stable; IIR RBJ biquad: sharper edges, nonlinear phase. Pick a kind in the filters section.";
+  return ar?("FIR نافذة sinc: طور خطي وتأخير (M−1)/2 ومستقر دائماً. IIR biquad RBJ: معاملات أقل وحواف أحدّ لكن الطور غير خطي والاستقرار يُفحص بشرط Jury. الحالي: "+s.kind.toUpperCase()+" "+s.ftype+" عند fc="+fmt(s.fc,0)+" Hz"+(s.kind==="fir"?(" بـ"+s.coeffs.length+" tap وتأخير "+s.delay+" عيّنة"):"")+".")
+   :("FIR windowed-sinc: linear phase, (M−1)/2 delay, always stable. IIR RBJ biquad: fewer coefficients, sharper edges, nonlinear phase, stability checked via the Jury condition. Current: "+s.kind.toUpperCase()+" "+s.ftype+" at fc="+fmt(s.fc,0)+" Hz"+(s.kind==="fir"?(" with "+s.coeffs.length+" taps and "+s.delay+"-sample delay"):"")+".");}
+ if(has("snr","ضوضاء","noise","إشارة إلى")){
+  if(source!=="gen")return ar?"المصدر الحالي CSV مستورد بلا مرجع نظيف، فSNR معطّل بصدق (— في اللوحة). SNR=10·log₁₀(P_signal/P_noise) يُقاس هنا مقابل مرجع المولّد فقط."
+   :"Current source is imported CSV with no clean reference, so SNR is honestly disabled (— on the dashboard). SNR=10·log₁₀(P_signal/P_noise) is measured here only against the generator reference.";
+  return ar?("SNR=10·log₁₀(P_signal/P_noise). هنا σ="+fmt(s.sigma)+"، وSNR الدخل "+(s.snrIn===null?"—":(s.snrIn===null?"—":s.snrIn===Infinity?"∞":fmt(s.snrIn,1)))+" dB والخرج "+(s.snrOut===null?"—":(s.snrOut===null?"—":s.snrOut===Infinity?"∞":fmt(s.snrOut,1)))+" dB مقابل المرجع النظيف (مع محاذاة تأخير FIR).")
+   :("SNR=10·log₁₀(P_signal/P_noise). Here σ="+fmt(s.sigma)+", input SNR "+(s.snrIn===null?"—":s.snrIn===Infinity?"∞":fmt(s.snrIn,1))+" dB and output "+(s.snrOut===null?"—":s.snrOut===Infinity?"∞":fmt(s.snrOut,1))+" dB vs the clean reference (transient skipped).");}
+ if(has("convolution","التفاف"))
+  return ar?"الالتفاف y[n]=Σx[k]·h[n−k] هو قلب الفلترة: كل عيّنة خرج مجموع موزون من الدخل. جرّب تعديل x وh بقسم الالتفاف ولاحظ طول y = len(x)+len(h)−1."
+   :"Convolution y[n]=Σx[k]·h[n−k] is the heart of filtering: each output is a weighted sum of inputs. Edit x and h in the convolution section; len(y)=len(x)+len(h)−1.";
+ if(has("spectrogram","مخطط طيفي","ملف صوت","تحليل الصوت","audio file","analyse audio","analyze audio"))
+  return ar?"ارفع ملف صوت بقسم التحليل فيُفكّ محلياً ويُحسب STFT (Hann 1024/قفزة 512) والمخطط الطيفي — الوقت أفقياً والتردد عمودياً والشدة لوناً. الملف لا يغادر جهازك."
+   :"Upload audio in the analysis section: it is decoded locally, STFT (Hann 1024/hop 512) and the spectrogram are computed — time horizontal, frequency vertical, intensity as colour. The file never leaves your device.";
+ if(has("thd","تشوه","harmonic","توافقي")){
+  if(source!=="gen")return ar?"المصدر الحالي CSV مستورد بلا مرجع نظيف، فTHD معطّل بصدق (— في اللوحة)."
+   :"Current source is imported CSV with no clean reference, so THD is honestly disabled (— on the dashboard).";
+  return ar?("THD نسبة قدرة التوافقيات إلى الأساسي. حالياً "+(s.thd===null?"—":fmt(s.thd,2)+"%")+" بموجة "+s.wave+" و"+s.harm+" توافقية. الموجة المربعة THD نظري ≈48% والمثلثة ≈12% عند توافقيات لا نهائية.")
+   :("THD is harmonic-to-fundamental power ratio. Now "+(s.thd===null?"—":fmt(s.thd,2)+"%")+" with a "+s.wave+" wave and "+s.harm+" harmonics. Ideal square THD ≈48%, triangle ≈12% with infinite harmonics.");}
+ if(has("كيف أستخدم","كيف استخدم","طريقة الاستخدام","how to use","how do i use"))
+  return ar?"١) اختر الموجة وf₀ وfs وراقب الطيّ. ٢) انظر الطيف والقمم. ٣) صمّم فلتر FIR/IIR وقارن SNR. ٤) جرّب الالتفاف. ٥) ارفع صوتاً أو CSV. ٦) صدّر CSV/JSON."
+   :"1) Pick waveform, f₀ and fs; watch aliasing. 2) Inspect spectrum and peaks. 3) Design FIR/IIR and compare SNR. 4) Try convolution. 5) Upload audio or CSV. 6) Export CSV/JSON.";
+ if(has("لوحة التحكم","المؤشرات","dashboard","الأرقام الحالية","current numbers"))
+  return ar?("الآن: fs="+fmt(s.fs,0)+" Hz، N="+s.N+"، المهيمن "+fmt(s.dom.f,1)+" Hz، RMS "+fmt(s.rmsIn,3)+"←"+fmt(s.rmsOut,3)+"، SNR "+(s.snrIn===null?"—":(s.snrIn===null?"—":s.snrIn===Infinity?"∞":fmt(s.snrIn,1)))+"←"+(s.snrOut===null?"—":(s.snrOut===null?"—":s.snrOut===Infinity?"∞":fmt(s.snrOut,1)))+" dB، THD "+(s.thd===null?"—":fmt(s.thd,2)+"%")+".")
+   :("Now: fs="+fmt(s.fs,0)+" Hz, N="+s.N+", dominant "+fmt(s.dom.f,1)+" Hz, RMS "+fmt(s.rmsIn,3)+"→"+fmt(s.rmsOut,3)+", SNR "+(s.snrIn===null?"—":(s.snrIn===null?"—":s.snrIn===Infinity?"∞":fmt(s.snrIn,1)))+"→"+(s.snrOut===null?"—":(s.snrOut===null?"—":s.snrOut===Infinity?"∞":fmt(s.snrOut,1)))+" dB, THD "+(s.thd===null?"—":fmt(s.thd,2)+"%")+".");
+ if(has("من صنع","من طور","من طوّر","من هو مرتضى","who made","who developed","who is mortada"))
+  return ar?"طوّرني وطوّر هذا المختبر المطور مرتضى / Developer Mortada ضمن MURTAZA ENGINEERING & TECHNOLOGY LABS."
+   :"I and this lab were developed by Developer Mortada / المطور مرتضى, within MURTAZA ENGINEERING & TECHNOLOGY LABS.";
+ if(has("حدود النموذج","model limits","هل هذا حقيقي","is this real"))
+  return ar?"الحسابات حقيقية (FFT/فلاتر/التفاف فعلية) لكن الإشارات المولّدة والضوضاء اصطناعية موسومة وليست قياسات؛ ملفك الصوتي/CSV يُحلَّل كما هو محلياً. التفاصيل بقسم المعادلات وحدود النموذج."
+   :"The maths is real (actual FFT/filters/convolution) but generated signals and noise are labelled synthetic, not measurements; your audio/CSV is analysed as-is locally. See Equations & Model Limits.";
+ if(/^(مرحبا|هلا|hello|hi|سلام|السلام عليكم)[!.؟?\s]*$/.test(q.trim()))
+  return ar?"هلا بيك! أنا صابونة AI 🔴 اسألني عن Nyquist والطيّ، FFT، فلاتر FIR/IIR، SNR، أو أرقام اللوحة الحالية."
+   :"Hi! I'm Sabouna AI 🔴 Ask me about Nyquist/aliasing, FFT, FIR/IIR filters, SNR, or the current dashboard numbers.";
+ return null;}
+let sabBusy=false;
+async function sabAsk(q){sabAdd(q,true);
+ if(sabBusy){sabAdd(lang==="ar"?"لحظة، أجاوب على السؤال السابق أولاً ثم اسألني مجدداً 🔴":"One moment — let me finish the previous answer, then ask again 🔴",false);return;}
+ const local=localAnswer(q);
+ if(local){sabAdd(local,false);sabHistory.push({role:"user",content:q},{role:"assistant",content:local});
+  sabHistory.splice(0,Math.max(0,sabHistory.length-20));return;}
+ sabBusy=true;
+ const wait=sabAdd(lang==="ar"?"صابونة تفكر…":"Sabouna is thinking…",false);
+ try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),25000);
+  const r=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",
+   {method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,
+    body:JSON.stringify({message:q,project:"LAB 07 Digital Signal Processing Lab",lang:lang,history:sabHistory.slice(-10)})});
+  const data=await r.json().catch(()=>({}));clearTimeout(to);
+  const reply=(r.ok&&typeof data.reply==="string"&&data.reply)?data.reply
+   :(lang==="ar"?"خدمة صابونة العامة غير متاحة حالياً — اسألني عن المختبر وأجاوبك محلياً."
+    :"The general Sabouna service is unavailable right now — ask me about the lab and I'll answer locally.");
+  wait.textContent=reply;
+  if(r.ok&&typeof data.reply==="string"){sabHistory.push({role:"user",content:q},{role:"assistant",content:reply});
+   sabHistory.splice(0,Math.max(0,sabHistory.length-20));}
+ }catch(e){wait.textContent=lang==="ar"?"تعذّر الوصول لخدمة صابونة العامة حالياً — أسئلة المختبر أجاوبها محلياً فوراً."
+  :"Could not reach the general Sabouna service right now — lab questions I answer locally at once.";}
+ sabBusy=false;}
+function renderChips(){const chips=lang==="ar"
+ ?["شنو Nyquist والطيّ؟","اشرح FFT","فرق FIR وIIR؟","كم SNR الحالي؟"]
+ :["What is Nyquist/aliasing?","Explain FFT","FIR vs IIR?","Current SNR?"];
+ $("sabChips").innerHTML="";chips.forEach(c=>{const b=document.createElement("button");
+  b.className="chip";b.type="button";b.textContent=c;b.onclick=()=>sabAsk(c);
+  $("sabChips").appendChild(b);});}
+function setSab(open){const p=$("sabPanel");p.classList.toggle("open",open);
+ $("sabBtn").setAttribute("aria-expanded",String(open));
+ if(open){if(!$("sabMsgs").children.length)
+   sabAdd(lang==="ar"?"هلا! أنا صابونة AI 🔴 اسألني عن مختبر معالجة الإشارات أو أرقامه الحية."
+    :"Hi! I'm Sabouna AI 🔴 Ask me about the DSP lab or its live numbers.",false);
+  $("sabInput").focus();}
+ else $("sabBtn").focus();}
+$("sabBtn").onclick=()=>setSab(!$("sabPanel").classList.contains("open"));
+$("sabClose").onclick=()=>setSab(false);
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&$("sabPanel").classList.contains("open"))setSab(false);
+ if(e.key==="Tab"&&$("sabPanel").classList.contains("open")){
+  const f=[$("sabClose"),...$("sabChips").children,$("sabInput"),
+   $("sabForm").querySelector("button")].filter(Boolean);
+  const i=f.indexOf(document.activeElement);
+  if(i===-1){e.preventDefault();(e.shiftKey?f[f.length-1]:f[0]).focus();}
+  else if(e.shiftKey&&i===0){e.preventDefault();f[f.length-1].focus();}
+  else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}}});
+$("sabForm").addEventListener("submit",e=>{e.preventDefault();
+ const v=$("sabInput").value.trim();if(!v)return;$("sabInput").value="";sabAsk(v);});
+let ptrQueued=false,lastPtr=null;
+document.addEventListener("pointermove",e=>{lastPtr=e;if(ptrQueued)return;ptrQueued=true;
+ requestAnimationFrame(()=>{ptrQueued=false;const ev=lastPtr;if(!ev)return;
+  const b=$("sabBtn").getBoundingClientRect();
+  const dx=(ev.clientX-(b.left+b.width/2))/Math.max(innerWidth,1),
+        dy=(ev.clientY-(b.top+b.height/2))/Math.max(innerHeight,1);
+  $("sabBtn").style.setProperty("--px",(clamp(dx,-1,1)*3)+"px");
+  $("sabBtn").style.setProperty("--py",(clamp(dy,-1,1)*3)+"px");
+  const g=$("mzGlow");g.style.left=ev.clientX+"px";g.style.top=ev.clientY+"px";});},{passive:true});
+/* MORTADA ANIMATION SYSTEM v2: live canvas waves + particles + scroll bar */
+(function(){const cv=$("mzCanvas"),ctx=cv.getContext("2d");let W,H,parts=[],running=true;
+ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ function resize(){const dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+"px";cv.style.height=H+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const n=clamp(Math.round(W*H/26000),26,72);
+  parts=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,
+   vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:1+Math.random()*2,
+   c:["#2ee6a8","#7dd3fc","#a78bfa"][Math.floor(Math.random()*3)]}));}
+ resize();addEventListener("resize",resize);
+ let rafId=null;function queueTick(){if(rafId===null&&!reduced)rafId=requestAnimationFrame(tick);}
+ document.addEventListener("visibilitychange",()=>{running=!document.hidden;if(running)queueTick();});
+ let t=0;
+ function tick(){rafId=null;if(!running||reduced)return;t+=0.02;ctx.clearRect(0,0,W,H);
+  for(let k=0;k<3;k++){ctx.beginPath();
+   for(let x=0;x<=W;x+=14){const y=H*0.14+k*26+Math.sin(x*0.012+t*(1.6-k*0.4)+k*2)*22;
+    x?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+   ctx.strokeStyle=["rgba(46,230,168,.35)","rgba(125,211,252,.3)","rgba(167,139,250,.3)"][k];
+   ctx.lineWidth=2;ctx.stroke();}
+  parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;
+   if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fillStyle=p.c;ctx.globalAlpha=.75;
+   ctx.fill();ctx.globalAlpha=1;});
+  queueTick();}
+ queueTick();
+ addEventListener("scroll",()=>{const h=document.documentElement;
+  $("mzScroll").style.width=(100*h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight))+"%";},
+  {passive:true});})();
+window.__audioIdle=true;
+logEvent("فُتح مختبر معالجة الإشارات LAB 07","LAB 07 DSP lab opened");
+setLang("ar");
+</script>
+</body>
+</html>
